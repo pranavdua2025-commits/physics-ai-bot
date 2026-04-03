@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>PhysicsPreneur AI</title>
+<style>
+body {
+  margin:0;
+  font-family: Arial;
+  background:#343541;
+  color:white;
+}
+.header {
+  padding:15px;
+  font-size:20px;
+  background:#202123;
+}
+.chat {
+  height:75vh;
+  overflow-y:auto;
+  padding:15px;
+}
+.msg {
+  margin:10px 0;
+  padding:10px;
+  border-radius:8px;
+  max-width:70%;
+}
+.user {
+  background:#19c37d;
+  margin-left:auto;
+}
+.bot {
+  background:#444654;
+}
+.input-box {
+  display:flex;
+  padding:10px;
+  background:#202123;
+}
+input {
+  flex:1;
+  padding:10px;
+  border:none;
+  border-radius:5px;
+}
+button {
+  margin-left:10px;
+  padding:10px;
+  background:#19c37d;
+  border:none;
+  border-radius:5px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">⚡ PhysicsPreneur AI</div>
+
+<div class="chat" id="chat"></div>
+
+<div class="input-box">
+<input id="input" placeholder="Ask any physics question...">
+<button onclick="send()">Send</button>
+</div>
+
+<input type="file" id="file" onchange="uploadFile()" style="margin:10px;">
+
+<script>
+const chat = document.getElementById("chat");
+
+function add(text, type){
+  let div = document.createElement("div");
+  div.className = "msg " + type;
+  div.innerText = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+async function send(){
+  let input = document.getElementById("input").value;
+  if(!input) return;
+
+  add(input, "user");
+
+  // ⚠️ TEMP FAKE RESPONSE (until backend added)
+  add("Thinking...", "bot");
+
+  try{
+    let res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method:"POST",
+      headers:{
+        "Authorization":"Bearer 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",
+        "Content-Type":"application/json"
+      },
+      body: JSON.stringify({
+        model:"openai/gpt-4o-mini",
+        messages:[
+          {role:"system", content:"You are a physics expert AI. Explain clearly."},
+          {role:"user", content:input}
+        ]
+      })
+    });
+
+    let data = await res.json();
+    let reply = data.choices[0].message.content;
+
+    chat.lastChild.remove();
+    add(reply, "bot");
+
+  } catch(err){
+    chat.lastChild.remove();
+    add("Error: API not working. Use backend.", "bot");
+  }
+
+  document.getElementById("input").value="";
+}
+
+// PDF / file reader
+function uploadFile(){
+  let file = document.getElementById("file").files[0];
+  if(!file) return;
+
+  add("Uploaded: " + file.name, "user");
+
+  let reader = new FileReader();
+  reader.onload = function(e){
+    let text = e.target.result.substring(0,1000);
+    add("File content detected. Ask question about it.", "bot");
+  }
+  reader.readAsText(file);
+}
+</script>
+
+</body>
+</html>
